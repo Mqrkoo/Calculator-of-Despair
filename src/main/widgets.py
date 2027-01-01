@@ -1,12 +1,14 @@
 from itertools import cycle
 from enum import Enum, StrEnum, auto
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QPushButton,
     QHBoxLayout,
+    QVBoxLayout,
     QLabel,
     QWidget,
-    QFrame
+    QFrame,
+    QMainWindow
 )
 
 class BtnColor(Enum):
@@ -45,36 +47,17 @@ class Button(QPushButton):
                     QPushButton {background-color: #2a2929;}
                     QPushButton:pressed {background-color: #0a0a0a;}
                 """)
-
         self.clicked.connect(lambda: display.change_display(text))
-
-class ModeSwitchGUI(QHBoxLayout):
+    
+class Divider(QFrame):
     def __init__(self):
         super().__init__()
-        self.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        self.setSpacing(10)
-
-        # Label
-        mode_cycle = cycle(Modes)
-        mode_display = QLabel(next(mode_cycle).upper())
-        mode_display.setStyleSheet("""background-color: transparent""")
-
-        # Button
-        mode_btn = QPushButton('MODE')
-        mode_btn.setFixedSize(65,30)
-        mode_btn.setStyleSheet("""
-            QPushButton {background-color: #d5550e; border-radius: 15;}
-            QPushButton:pressed {background-color: #b22006;}
-        """)
-        mode_btn.clicked.connect(lambda: mode_display.setText(next(mode_cycle).upper()))
-
-        self.addWidget(mode_btn)
-        self.addWidget(mode_display)
-
-
+        self.setFrameShape(QFrame.Shape.HLine)
+    
 class CalculatorDisplay(QWidget):
-    def __init__(self):
+    def __init__(self, mode_switch_gui):
         super().__init__()
+        self.mode_switch_gui = mode_switch_gui
         self.setFixedSize(360, 150)
         self.setStyleSheet("""background-color: transparent""")
 
@@ -107,13 +90,50 @@ class CalculatorDisplay(QWidget):
                 else:
                     self.label.setText(curr_text + text)
             case '=':
-                pass
+                self.mode_switch_gui.change_curr_mode('oops')
             case _:
-
                 if curr_text != '0':
                     self.label.setText(curr_text + text)
                 else:
                     self.label.setText(text)
+
+class Container(QWidget):
+    def __init__(self, *items):
+        layout = QVBoxLayout
+        for item in items:
+            if isinstance(item, QWidget):
+                layout.addWidget(item)
+            elif isinstance(item, QHBoxLayout):
+                layout.addLayout(item)
+        self.setLayout(layout)
+
+class ModeSwitchGUI(QHBoxLayout):
+    curr_mode = Signal(str)
+    def __init__(self):
+        super().__init__()
+
+        # Label
+        mode_cycle = cycle(Modes)
+        mode_display = QLabel(next(mode_cycle).upper())
+        mode_display.setStyleSheet("""background-color: transparent""")
+
+        # Button
+        mode_btn = QPushButton('MODE')
+        mode_btn.setFixedSize(65,30)
+        mode_btn.clicked.connect(lambda: mode_display.setText(next(mode_cycle).upper()))
+        mode_btn.clicked.connect(lambda: self.curr_mode.emit(mode_display.text()))
+        mode_btn.setStyleSheet("""
+            QPushButton {background-color: #d5550e; border-radius: 15;}
+            QPushButton:pressed {background-color: #b22006;}
+        """)
+
+        self.addWidget(mode_btn)
+        self.addWidget(mode_display)
+        self.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.setSpacing(10)
+
+    def change_curr_mode(self,text):
+        self.itemAt(1).widget().setText(text)
 
 class Row(QHBoxLayout):
     def __init__(self, display, *btns):
@@ -122,8 +142,20 @@ class Row(QHBoxLayout):
         for txt, color in btns:
             self.addWidget(Button(display, txt, color))
 
-class Divider(QFrame):
-    def __init__(self):
+class MainWindow(QMainWindow):
+    entered = Signal(object)
+    def __init__(self, container):
         super().__init__()
-        self.setFrameShape(QFrame.Shape.HLine)
-        self.setFixedHeight(10)
+        self._hovering = False
+        self.setWindowTitle("Calculator of Despair")
+        self.setStyleSheet("""background: qlineargradient(x1:0, y1:0, x2:0, y2:1,stop:0 #202020, stop:1 #0a0a0b);""")
+        self.setFixedSize(380,550)
+        self.setCentralWidget(container)
+
+    def enterEvent(self, event):
+        self._hovering = True
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._hovering = False
+        super().leaveEvent(event)
