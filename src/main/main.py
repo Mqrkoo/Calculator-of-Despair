@@ -1,11 +1,5 @@
 from mode_handler import Despair
-from PySide6.QtWidgets import (
-    QApplication, 
-    QMainWindow,
-    QHBoxLayout,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QApplication
 from widgets import (
     BtnColor,
     CalculatorDisplay,
@@ -17,7 +11,7 @@ from widgets import (
 )
 
 app = QApplication()
-screen_resx, screen_resy = app.primaryScreen().size().toTuple()
+screen_res = app.primaryScreen().size().toTuple()
 
 mode_gui = ModeSwitchGUI()
 
@@ -32,8 +26,8 @@ btn_row4 = Row(num_display, ('3',BtnColor.GRAY),('2',BtnColor.GRAY), ('1', BtnCo
 btn_row5 = Row(num_display, ('0',BtnColor.GRAY),('(',BtnColor.GRAY), (')', BtnColor.GRAY), ('=', BtnColor.ORANGE))
 
 main_container = Container(mode_gui, line, num_display, btn_row1, btn_row2, btn_row3, btn_row4, btn_row5)
-window = MainWindow(main_container)
-engine = Despair(window, mode_gui, num_display, btn_row1, btn_row2, btn_row3, btn_row4, btn_row5)
+window = MainWindow(main_container, mode_gui)
+engine = Despair(screen_res, window, main_container, mode_gui, num_display, btn_row1, btn_row2, btn_row3, btn_row4, btn_row5)
 
 window.show()
 app.exec()

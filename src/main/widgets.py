@@ -122,7 +122,7 @@ class ModeSwitchGUI(QHBoxLayout):
         mode_btn = QPushButton('MODE')
         mode_btn.setFixedSize(65,30)
         mode_btn.clicked.connect(lambda: mode_display.setText(next(mode_cycle).upper()))
-        mode_btn.clicked.connect(lambda: self.curr_mode.emit(mode_display.text()))
+        mode_btn.clicked.connect(lambda: self.curr_mode.emit(mode_display.text().lower()))
         mode_btn.setStyleSheet("""
             QPushButton {background-color: #d5550e; border-radius: 15;}
             QPushButton:pressed {background-color: #b22006;}
@@ -132,9 +132,11 @@ class ModeSwitchGUI(QHBoxLayout):
         self.addWidget(mode_display)
         self.setAlignment(Qt.AlignmentFlag.AlignLeft)
         self.setSpacing(10)
+        self.mode_display = mode_display
 
     def change_curr_mode(self,text):
-        self.itemAt(1).widget().setText(text)
+        self.mode_display.setText(text)
+        self.curr_mode.emit(self.mode_display.text().lower())
 
 class Row(QHBoxLayout):
     def __init__(self, display, *btns):
@@ -144,19 +146,27 @@ class Row(QHBoxLayout):
             self.addWidget(Button(display, txt, color))
 
 class MainWindow(QMainWindow):
-    entered = Signal(object)
-    def __init__(self, container):
+    entered = Signal()
+    started = Signal(str)
+
+    def __init__(self, container, mode_gui):
         super().__init__()
         self._hovering = False
         self.setWindowTitle("Calculator of Despair")
         self.setStyleSheet("""background: qlineargradient(x1:0, y1:0, x2:0, y2:1,stop:0 #202020, stop:1 #0a0a0b);""")
         self.setFixedSize(380,550)
         self.setCentralWidget(container)
+        self.mode_gui = mode_gui
 
     def enterEvent(self, event):
-        self._hovering = True
+        if self.underMouse():
+            self.entered.emit()
         super().enterEvent(event)
 
     def leaveEvent(self, event):
-        self._hovering = False
         super().leaveEvent(event)
+
+    def showEvent(self, event):
+        startup_mode = self.mode_gui.itemAt(1).widget().text()
+        self.started.emit(startup_mode.lower())
+        super().showEvent(event)
