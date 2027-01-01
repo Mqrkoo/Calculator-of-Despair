@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 class Despair(QObject):
-    def __init__(self, mode_gui, display, *btn_rows):
+    def __init__(self, window, mode_gui, display, *btn_rows):
         super().__init__()
         self.mode_gui = mode_gui
         self.display = display
@@ -26,4 +26,5 @@ class Despair(QObject):
         match mode:
             case 'COMP':
                 pass
+
         

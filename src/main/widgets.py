@@ -99,7 +99,8 @@ class CalculatorDisplay(QWidget):
 
 class Container(QWidget):
     def __init__(self, *items):
-        layout = QVBoxLayout
+        super().__init__()
+        layout = QVBoxLayout()
         for item in items:
             if isinstance(item, QWidget):
                 layout.addWidget(item)
