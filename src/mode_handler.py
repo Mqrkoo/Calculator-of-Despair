@@ -5,7 +5,7 @@ from PySide6.QtCore import (
     Slot
 )
 from widgets import Modes
-from random import randint
+from random import randint, shuffle
 
 
 class Despair(QObject):
@@ -14,11 +14,13 @@ class Despair(QObject):
         self.resx, self.resy = screen_res
         self.window = window
         self.container = container
+        self.main_layout = container.layout()
         self.mode_gui = mode_gui
         self.display = display
         self.btn_rows = btn_rows
 
         mode_gui.curr_mode.connect(self.mode_handler)
+        mode_gui.curr_mode.connect(lambda: self.btn_rows[4].eqbtn_entered.disconnect()) # Reset Behavior Each Cycle
         window.started.connect(self.mode_handler)
 
     @Slot()
@@ -28,12 +30,32 @@ class Despair(QObject):
                 """
                 Shuffles calculator buttons upon equals button hover.
                 """
-                br1,br2,br3,br4,br5 = self.btn_rows
-                layout = self.container.layout()
+                def shuffle_buttons():
+                    # Shuffle Buttons by Row
+                    for row in self.btn_rows:
+                        btns = []
 
-                for idx in range(3,layout.count()):
-                    row = layout.itemAt(idx)
-                
+                        while row.count():
+                            btn = row.takeAt(0).widget()
+                            btns.append(btn)
+
+                        shuffle(btns)
+
+                        for btn in btns:
+                            row.addWidget(btn)
+
+                    # Shuffle Rows
+                    rows = []
+                    while self.main_layout.count() > 3:
+                        row = self.main_layout.takeAt(3).layout()
+                        rows.append(row)
+
+                    shuffle(rows)
+                    
+                    for row in rows:
+                        self.main_layout.addLayout(row)
+
+                self.btn_rows[4].eqbtn_entered.connect(shuffle_buttons)
             case Modes.CMPLX:
                 pass
             case Modes.STAT_SD:

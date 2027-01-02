@@ -27,6 +27,7 @@ class Modes(StrEnum):
     TABLE = auto()
 
 class Button(QPushButton):
+    entered = Signal()
     def __init__(self, display, text, color):
         super().__init__()
         self.setText(text)
@@ -48,6 +49,11 @@ class Button(QPushButton):
                     QPushButton:pressed {background-color: #0a0a0a;}
                 """)
         self.clicked.connect(lambda: display.change_display(text))
+
+    def enterEvent(self, event):
+        if self.underMouse() and self.text() == '=':
+            self.entered.emit()
+        super().enterEvent(event)
     
 class Divider(QFrame):
     def __init__(self):
@@ -139,11 +145,18 @@ class ModeSwitchGUI(QHBoxLayout):
         self.curr_mode.emit(self.mode_display.text().lower())
 
 class Row(QHBoxLayout):
+    eqbtn_entered = Signal()
     def __init__(self, display, *btns):
         super().__init__()
-        self.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         for txt, color in btns:
-            self.addWidget(Button(display, txt, color))
+            if txt != '=':
+                self.addWidget(Button(display, txt, color))
+            else:
+                equal_button = Button(display, txt, color)
+                self.addWidget(equal_button)
+                equal_button.entered.connect(lambda: self.eqbtn_entered.emit())
+
+        self.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
 class MainWindow(QMainWindow):
     entered = Signal()
